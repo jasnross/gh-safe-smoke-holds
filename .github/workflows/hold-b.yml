@@ -1,0 +1,14 @@
+name: hold-b
+on: workflow_dispatch
+permissions: {}
+jobs:
+  gated:
+    environment: approval
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "approved"
+  after:
+    needs: gated
+    runs-on: [self-hosted, no-such-runner]
+    steps:
+      - run: echo "never runs"

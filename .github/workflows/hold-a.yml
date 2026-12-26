@@ -1,0 +1,9 @@
+name: hold-a
+on: workflow_dispatch
+permissions: {}
+jobs:
+  gated:
+    environment: approval
+    runs-on: [self-hosted, no-such-runner]
+    steps:
+      - run: echo "never runs"
