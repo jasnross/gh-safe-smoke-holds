@@ -1,0 +1,32 @@
+name: stand-in-reviewer
+on:
+  pull_request:
+    types: [opened]
+    paths: ["held/**"]
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  first-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n '{event: "COMMENT",
+            body: "Reviewed this pull request, with 1 inline comment.\n\nOutside the diff: README.md still documents the flag as `--tries`; it should say `--attempts`.\n\nI do not review later pushes by myself. Comment `/review` to have me look again.",
+            comments: [{path: "held/retry.py", line: 4, side: "RIGHT", body: "This retries forever when the call keeps failing. Cap the number of attempts."}]}' |
+            gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/reviews --input -
+  look-again:
+    if: github.event.issue.pull_request && github.event.comment.user.login == github.repository_owner && startsWith(github.event.comment.body, '/review')
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -n '{event: "COMMENT",
+            body: "> Capped the number of attempts.\n>\n> <!-- posted by an agent -->\n\nLooked again at the latest commit. No further findings."}' |
+            gh api repos/${{ github.repository }}/pulls/${{ github.event.issue.number }}/reviews --input -

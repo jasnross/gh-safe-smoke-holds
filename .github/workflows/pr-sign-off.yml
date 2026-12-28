@@ -1,0 +1,21 @@
+name: pr-sign-off
+on:
+  pull_request:
+    paths: ["held/**"]
+permissions:
+  statuses: write
+jobs:
+  approval:
+    environment: approval
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"
+  external:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}
+          -f state=pending -f context=external-sign-off
+          -f description="Waiting for sign-off from jdoe"
